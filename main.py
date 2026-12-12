@@ -14,6 +14,8 @@ DEFAULT_CONFIG_BY_MODE={'human':'config/config.yaml','qa':'config/config_qa.yaml
 
 def run(options):
     root=Path(__file__).resolve().parent;cfg=load_config(str(options.config_path))
+    if options.mode == 'human' and ('qa' in cfg['raw'] or 'sim' in cfg['raw'] or cfg['task_config']['diagnostic']):
+        raise ValueError('Human sessions require the full research configuration')
     ctx=context_from_config(task_dir=root,config=cfg,mode=options.mode) if options.mode in ('qa','sim') else None
     with runtime_context(ctx) if ctx else nullcontext():
         subject={'subject_id':134} if ctx else SubInfo(cfg['subform_config']).collect()
@@ -22,7 +24,11 @@ def run(options):
             ctx.output_dir.mkdir(parents=True,exist_ok=True)
             settings.res_file=str(ctx.output_dir/('qa_trace.csv' if options.mode=='qa' else 'sim_trace.csv'))
             settings.log_file=str(ctx.output_dir/'psychopy.log');settings.json_file=str(ctx.output_dir/'settings.json')
-        labels=make_schedule(settings);settings.triggers=cfg['trigger_config']
+        labels = make_schedule(settings)
+        settings.schedule_seed = int(settings.overall_seed) + int(settings.subject_id)
+        settings.assigned_conditions = labels
+        settings.run_mode = options.mode
+        settings.triggers = cfg['trigger_config']
         trigger_runtime=initialize_triggers(mock=True) if ctx else initialize_triggers(cfg)
         win,kb=initialize_exp(settings)
         try:

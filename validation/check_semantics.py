@@ -50,7 +50,8 @@ class Unit:
     def capture_response(self,**kw):self.state={'response':self.response,'rt':.25 if self.response else None};return self.show(**kw)
     def get_state(self,key):return self.state.get(key)
     def to_dict(self,row):row.update({self.phase+'_'+k:v for k,v in self.state.items()});return self
-settings=SimpleNamespace(**cfg['task'],**cfg['timing'],triggers=cfg['triggers']['map'],subject_id=134)
+settings=SimpleNamespace(**cfg['task'],**cfg['timing'],triggers=cfg['triggers']['map'],subject_id=134,
+                         schedule_seed=cfg['task']['overall_seed']+134,run_mode='qa')
 rows=[]
 for target in [1,2]:
  for response in ['f','j',None]:
@@ -61,6 +62,7 @@ for target in [1,2]:
     assert [c[2] for c in Unit.calls]==[.5,1,1,1,4,.3]
     assert Unit.calls[1][1]==[f'b15_00_{"signal" if target==1 else "null"}']
     assert Unit.calls[3][1]==[f'b15_00_{"signal" if target==2 else "null"}']
+    assert row['subject_id']==134 and row['schedule_seed']==134165 and row['run_mode']=='qa'
     assert row['correct']==(response==('f' if target==1 else 'j'))
     assert row['missing_response']==(response is None);rows.append(row)
 summary=summarize(rows)['conditions'][0];assert summary['total']==6 and summary['valid']==4 and summary['missing']==2 and summary['accuracy_all']==2/6
@@ -73,8 +75,15 @@ with patch.object(main,'SubInfo') as form,patch.object(main,'initialize_triggers
  except StopAtGUI:pass
  else:raise AssertionError('Human path never reached GUI initializer')
 result=dict(status='PASS',pairs=100,schedule_subjects=99,actual_run_trial_scenarios=6,human_startup='PASS to mocked GUI initializer with synthetic ID; does not validate actual dialog',material_statistics=stats)
-(ROOT/'validation/native_semantics.json').write_text(json.dumps(result,indent=2),encoding='utf8')
+# Preserve the historical output. Compare geometry with the independent evidence.
+archived = json.loads((ROOT/'validation/native_semantics.json').read_text(encoding='utf8'))
+for actual, expected in zip(stats, archived['material_statistics'], strict=True):
+    assert actual['item_id'] == expected['item_id']
+    assert math.isclose(actual['min_spacing'], expected['min_spacing'])
+    assert actual['null_planted_aligned'] == expected['null_planted_aligned']
+    for feature in ['signal_features','null_features']:
+        np.testing.assert_allclose(actual[feature], expected[feature])
 # Exact parity oracle consumed by webtests.
 oracle=dict(plans={str(sid):make_schedule(SimpleNamespace(**cfg['task'],subject_id=sid)) for sid in [101,134,999]},scores=[dict(target=t,response=r,result=score(r,.25,t)) for t in [1,2] for r in ['f','j',None]])
-(ROOT/'validation/parity_oracle.json').write_text(json.dumps(oracle,indent=2),encoding='utf8')
+assert oracle == json.loads((ROOT/'validation/parity_oracle.json').read_text(encoding='utf8'))
 print('PASS:100pairs;99balanced schedules;6actualrun_trialcases;normalhumanstartup seam')

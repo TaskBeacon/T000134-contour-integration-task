@@ -4,7 +4,7 @@
 |---|---|
 | ID | T000134 |
 | Name | Contour Integration Task |
-| Date Updated | 2026-08-31 |
+| Date Updated | 2026-12-12 |
 | PsyFlow Version | 0.1.12 |
 | PsychoPy Version | 2025.2.4 |
 | Modality | behavior |
@@ -17,6 +17,10 @@
 Detect a12-element jagged Gabor path within256elements using temporal two-alternative choice. Five bend magnitudes manipulate the cross-element integration demand. This is an uncalibrated pixel-based adaptation of Field, Hayes & Hess1993, not an exact replication, clinical test or threshold instrument. No human pilot, normative data, photometry or eye tracking has been performed.
 
 Run `python main.py human`; validation modes are `python main.py qa`, `python main.py sim --config config/config_scripted_sim.yaml`, and the sampler config. Install PsyFlow, PsychoPy, pandas, NumPy and Pillow; use the shared TAPS validator. Default monitor dimensions are framework metadata, not measured physical calibration.
+
+Each trial records the anonymous `subject_id`, the actual `schedule_seed` (134031 plus the subject code), and `run_mode`. The saved plan lists the exact item and target interval for each trial. Phase stimulus IDs identify the actual signal and null images, the fixation or the response prompt. Blank phases have no stimulus ID. The archived 2026-08-31 outputs predate these fields.
+
+The `human` entry rejects QA, simulation and diagnostic profiles before registration. The shorter profiles retain all ten factor combinations and the same timing. The `qa` and `sim` labels identify software checks. To repeat the non-graphical tests, run `python -m pytest -q tests` in the task directory. Historical evidence is read only.
 
 ## 2. Task Flow
 

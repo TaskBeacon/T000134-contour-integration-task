@@ -2,10 +2,18 @@
 import random
 
 def make_schedule(settings):
-    sid=int(settings.subject_id)
-    if not 101<=sid<=999: raise ValueError('subject_id must be101..999')
-    n=int(settings.exemplars_per_bend)
-    if n not in (2,20):raise ValueError('Expected diagnostic2 or full20 exemplars per bend')
+    sid = str(settings.subject_id)
+    if len(sid) != 3 or not sid.isascii() or not sid.isdigit() or int(sid) < 101:
+        raise ValueError('subject_id must be a three-digit code from 101 to 999')
+    sid = int(sid)
+    n = settings.exemplars_per_bend
+    expected = (2, 1, 10) if settings.diagnostic else (20, 2, 50)
+    if (n, settings.total_blocks, settings.trial_per_block) != expected or type(n) is not int:
+        raise ValueError('Use 2 x 50 research trials or 1 x 10 diagnostic trials')
+    if sorted(settings.conditions) != [f'bend_{a}' for a in (15, 30, 45, 60, 75)] or settings.condition_weights is not None:
+        raise ValueError('Use all five unique bends without weights')
+    if settings.first_key == settings.second_key or sorted(settings.report_keys) != sorted([settings.first_key, settings.second_key]):
+        raise ValueError('Report keys must match two distinct interval choices')
     rng=random.Random(int(settings.overall_seed)+sid);labels=[]
     for condition in settings.conditions:
         beta=int(condition.split('_')[1]);intervals=[1,2]*(n//2);rng.shuffle(intervals)
